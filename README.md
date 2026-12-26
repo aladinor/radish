@@ -31,7 +31,7 @@ per-format `read_*` / `scan_*` functions directly — see Quick start below.
 | --- | --- | --- |
 | CfRadial1 (NetCDF) | Read | Full sweep/volume reads |
 | NEXRAD Level 2 / Archive II | Read | Pre- and post-Build-12 archives (1991–2012+); in-memory bytes, live S3 real-time chunk streams, incomplete-sweep policies (keep/drop/pad) |
-| NEXRAD Level 3 / NIDS | Read | All 26 xradar-tracked (openradar/xradar#392) message codes decode. Also compiles to WASM for browser-side decoding |
+| NEXRAD Level 3 / NIDS | Read | All 26 xradar-tracked (openradar/xradar#392) message codes decode, plus the three TDWR codes (180, 182, 186). Also compiles to WASM for browser-side decoding |
 | IRIS / Sigmet RAW | Read | PPI + RHI, ported from xradar's `iris.py` for calibration parity |
 | CfRadial2 | Not implemented | no writer or backend yet |
 | ODIM_H5 | Not implemented | the ODIM short-name / CF-metadata convention is reused internally for moment naming, but there is no ODIM_H5 file reader |

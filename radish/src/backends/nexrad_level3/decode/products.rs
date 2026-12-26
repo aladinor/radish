@@ -368,6 +368,42 @@ pub(crate) const PRODUCTS: &[(i16, ProductSpec)] = &[
             post_scale: 1.0,
         },
     ),
+    // --- packet 16, linear halfword scale: TDWR (Terminal Doppler Weather
+    //     Radar). Same wire format and same declared scales as 153/154
+    //     (`-32.0/0.5` dBZ, `-63.5/0.5` m/s), different gate spacing. The
+    //     file carries no spacing for an elevation product, so it comes from
+    //     the ICD's product table: 592 bins x 150 m = 88.8 km (48 nmi) for
+    //     180/182, 1390 bins x 300 m = 417 km (225 nmi) for 186. ---
+    (
+        180,
+        ProductSpec {
+            moment: "DBZH",
+            decode: DecodeScheme::LinearHw,
+            bin_size: Some(150.0),
+            has_elevation: true,
+            post_scale: 1.0,
+        },
+    ),
+    (
+        182,
+        ProductSpec {
+            moment: "VRADH",
+            decode: DecodeScheme::LinearHw,
+            bin_size: Some(150.0),
+            has_elevation: true,
+            post_scale: 1.0,
+        },
+    ),
+    (
+        186,
+        ProductSpec {
+            moment: "DBZH",
+            decode: DecodeScheme::LinearHw,
+            bin_size: Some(300.0),
+            has_elevation: true,
+            post_scale: 1.0,
+        },
+    ),
 ];
 
 /// Whether `code`'s symbology packet type is implemented — as of plan
@@ -446,11 +482,27 @@ pub(crate) fn tilt_letter_lookup(awips_product: &[u8]) -> Option<usize> {
 /// Fixed `(AWIPS id, tilt)` pairs for products whose id isn't
 /// `{tilt prefix}{letter}`-shaped, so [`TILT_LETTER_TABLE`] cannot express
 /// them at all — not "one more letter to add", a genuinely different id
-/// shape. Today: `WRADH`'s legacy `NSW` (code 30), a single object with no
+/// shape. First: `WRADH`'s legacy `NSW` (code 30), a single object with no
 /// per-tilt AWIPS suffix. Its real elevation is 0.5° — confirmed by
 /// decoding a live object, not assumed from the tilt-0 pattern other
 /// legacy single-tilt products (`N0R`/`N0Z`/`N0V`) happen to share.
-const SPECIAL_AWIPS_IDS: &[(&str, usize)] = &[("NSW", 0)];
+///
+/// TDWR ids are here for the same reason: the tilt is the THIRD character
+/// (`TZ0`/`TZ1`/`TZ2`), not a prefix. Their ordinals count the TDWR's own
+/// three published tilts, whose angles differ per site, so ordinal 1 is NOT
+/// the WSR-88D's 0.9°. `TZL` (long range) is the lowest cut again, sampled
+/// at 300 m out to 417 km. All seven confirmed by decoding live `ORD`
+/// objects (2026-12-26).
+const SPECIAL_AWIPS_IDS: &[(&str, usize)] = &[
+    ("NSW", 0),
+    ("TZ0", 0),
+    ("TZ1", 1),
+    ("TZ2", 2),
+    ("TV0", 0),
+    ("TV1", 1),
+    ("TV2", 2),
+    ("TZL", 0),
+];
 
 /// [`tilt_letter_lookup`]'s counterpart for [`SPECIAL_AWIPS_IDS`] — checked
 /// as a fallback in [`super::decode`] so `DecodedProduct::tilt` resolves
@@ -561,6 +613,30 @@ mod tests {
     }
 
     #[test]
+    fn special_awips_id_lookup_resolves_tdwr_tilts() {
+        assert_eq!(special_awips_id_lookup(b"TZ0"), Some(0));
+        assert_eq!(special_awips_id_lookup(b"TZ2"), Some(2));
+        assert_eq!(special_awips_id_lookup(b"TV1"), Some(1));
+        assert_eq!(special_awips_id_lookup(b"TZL"), Some(0));
+        assert_eq!(special_awips_id_lookup(b"TZ3"), None); // never published
+    }
+
+    #[test]
+    fn tdwr_products_carry_their_own_gate_spacing() {
+        for (code, moment, bin_size) in [
+            (180, "DBZH", 150.0),
+            (182, "VRADH", 150.0),
+            (186, "DBZH", 300.0),
+        ] {
+            let spec = spec_for(code).expect("TDWR code is in PRODUCTS");
+            assert_eq!(spec.moment, moment);
+            assert_eq!(spec.decode, DecodeScheme::LinearHw);
+            assert_eq!(spec.bin_size, Some(bin_size));
+            assert!(spec.has_elevation);
+        }
+    }
+
+    #[test]
     fn special_awips_id_lookup_does_not_panic_on_non_utf8_bytes() {
         // `[super::decode]` calls this with the raw AWIPS-id bytes straight
         // off the wire, unvalidated — a corrupt or truncated product header
@@ -608,9 +684,9 @@ mod tests {
     }
 
     #[test]
-    fn known_message_codes_covers_all_26_products() {
+    fn known_message_codes_covers_all_29_products() {
         let codes = known_message_codes();
-        assert_eq!(codes.len(), 26);
+        assert_eq!(codes.len(), 29);
         assert!(codes.contains(&153));
         assert!(codes.contains(&19));
         assert!(codes.contains(&177));

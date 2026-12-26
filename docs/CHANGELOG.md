@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **NEXRAD Level 3: TDWR (Terminal Doppler Weather Radar) products.**
+  Message codes 180 (`TZ0`-`TZ2` reflectivity, 150 m gates), 182
+  (`TV0`-`TV2` velocity, 150 m gates) and 186 (`TZL` long-range
+  reflectivity, 300 m gates). They use the packet 16 format and scales
+  already supported for 153/154; only the product table changed.
+
 ### Fixed
 
 - **macOS CI (`Test (macos-latest, stable)`, `Test Python 3.12/3.13 on
