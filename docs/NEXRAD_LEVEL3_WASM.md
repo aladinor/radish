@@ -313,7 +313,7 @@ helpers.
   `u16` raw levels — `decode::nexrad_level3::xdr`), and incremental
   capped bzip2 decompression (§4.7). See §11 for how packet 28 and the
   `Precip`/`Rate` schemes closed.
-- Product table: 26 message codes from xradar #392's table, ALL
+- Product table: 26 message codes from xradar #392's table plus TDWR 180/182/186, ALL
   implemented past the PDB stage as of plan 0012 (§11) — an unrecognised
   message code still returns a named error rather than guessing.
 - Model output: radish's normal CfRadial2/FM301 physical-value model,
